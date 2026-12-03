@@ -29,3 +29,17 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    received: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class PacketPayload(BaseModel):
+    submission: str
+    manuscript: str
+    opinion_ids: list[int] = Field(default_factory=list)
+    version: int | None = None
+
+
+class ReceiptPayload(BaseModel):
+    action: str = "签收"
+    received: list[dict[str, Any]] = Field(default_factory=list)
+    remark: str | None = None

@@ -90,6 +90,18 @@
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
     </footer>
+
+    <ReviewDeliveryPanel
+      v-if="meta.delivery === 'review'"
+      ref="reviewPanel"
+      :rows="rows"
+      @changed="reload"
+    />
+    <ConclusionDeliveryPanel
+      v-if="meta.delivery === 'conclusion'"
+      ref="conclusionPanel"
+      @changed="reload"
+    />
   </section>
 </template>
 
@@ -104,6 +116,8 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import ConclusionDeliveryPanel from '@/views/ConclusionDeliveryPanel.vue'
+import ReviewDeliveryPanel from '@/views/ReviewDeliveryPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -115,6 +129,8 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const reviewPanel = ref<InstanceType<typeof ReviewDeliveryPanel> | null>(null)
+const conclusionPanel = ref<InstanceType<typeof ConclusionDeliveryPanel> | null>(null)
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -167,8 +183,14 @@ async function submitCreate() {
 
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
+  let remark: string | undefined
+  if (action === '更正意见') {
+    const revised = window.prompt('请输入更正后的评审意见正文', String(row['评审意见'] ?? ''))
+    if (revised === null) return
+    remark = revised
+  }
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    const result = await applyAction(meta.key, Number(row.id), action, remark)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {

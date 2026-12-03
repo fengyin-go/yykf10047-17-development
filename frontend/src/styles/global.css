@@ -251,3 +251,89 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 评审资料包与结论签收 */
+.delivery-block {
+  margin-top: 28px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+.delivery-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.delivery-head h3 { margin: 0 0 4px; font-size: 18px; }
+.packet-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 12px;
+}
+.packet-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #e6ede7;
+  color: #344e40;
+}
+.badge[data-status="已撤回"],
+.badge[data-status="部分接收"],
+.badge[data-status="已退件"] {
+  background: #fde8e8;
+  color: #b42318;
+}
+.badge[data-status="完整接收"],
+.badge[data-status="已签收"],
+.badge[data-status="待签收"] {
+  background: #e3f5e9;
+  color: #1f7a4d;
+}
+.muted { color: var(--muted); font-size: 12px; }
+.notice-text { color: #175849; font-size: 13px; }
+.ok-text { color: #1f7a4d; }
+.packet-meta { color: var(--muted); font-size: 12px; margin: 6px 0; }
+.packet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pack-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.pack-option input { width: auto; }
+.modal.wide { width: min(860px, 100%); }
+.file-preview {
+  background: #f4f6f3;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font: 12px/1.5 "IBM Plex Mono", monospace;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.sign-checks { display: flex; gap: 10px; flex-wrap: wrap; }
+.sign-checks label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+select {
+  font: inherit;
+  border: 1px solid #9eafa4;
+  border-radius: 6px;
+  padding: 8px;
+  width: 100%;
+}

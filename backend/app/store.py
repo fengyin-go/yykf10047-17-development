@@ -9,6 +9,10 @@ import sqlite3
 
 from app.seed import SEED_ROWS
 
+# 资料包与签收回执不属于普通业务模块清单，各自单独成表。
+PACKET_MODULE = "review_packet"
+RECEIPT_MODULE = "review_receipt"
+
 
 class Store:
     def __init__(self):
@@ -26,22 +30,40 @@ class Store:
                     for name, rows in SEED_ROWS.items()
                 ],
             )
+            db.executemany(
+                "INSERT OR IGNORE INTO modules VALUES (?,?)",
+                [(PACKET_MODULE, "[]"), (RECEIPT_MODULE, "[]")],
+            )
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
 
     @contextmanager
     def edit(self, module):
+        """写单个模块；多模块联动（资料包、回执、结论同步）用 edit_many。"""
+        with self.edit_many([module]) as records:
+            yield records[module]
+
+    @contextmanager
+    def edit_many(self, modules):
+        """一个事务里读写多个模块，避免资料包和结论清单出现半截状态。
+
+        事务持同一快照，打包与撤回并发时要么看到撤回前的清洁数据，要么在
+        提交前发现意见已撤回；不会把两边的先后顺序写乱。
+        """
+        names = list(dict.fromkeys(modules))
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            records = {name: self.read(db, name) for name in names}
+            token = self.active.set((db, records))
             try:
-                yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                yield records
+                # 事务中按需读到的其他模块也一并写回，避免“读了却没落盘”。
+                for name in records:
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records[name], ensure_ascii=False), name),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,8 +80,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, records = active
+            if module not in records:
+                records[module] = self.read(db, module)
+            return records[module]
         with closing(self.connect()) as db:
             return self.read(db, module)
 

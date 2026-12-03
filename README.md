@@ -77,3 +77,25 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 评审资料包与签收
+
+同行评审除了导出清单，还可从选定稿件生成一套可供实验结论签收的交付文件。
+
+- 数据：资料包与签收回执单独存表（`review_packet`、`review_receipt`），按送审批次
+  （`送审批次`）与评审意见（`opinion_ids`）冻结成快照；签收时再复制一份并计算校验码。
+- 打包：`POST /api/review-packet`（`submission`、`manuscript`、`opinion_ids`）。
+  所选意见必须属于同一送审批次、同一稿件；任一意见正文缺失或已撤回则整包拒绝。
+  生成后 `GET /api/review-packet/{id}` 返回按清册签号核对正文/落款/编号的目录，
+  `GET /api/review-packet/{id}/download?sign_no=&page=` 下载可签收的交付文件。
+- 签收：`POST /api/review-receipt/packets/{packet_id}`（`action`、`received`）。
+  按清册签号逐项核对实际领到的正文、落款和编号；缺正文只记「部分接收」，
+  不会记成完整接收。`action=退件` 记退件并保留原稿处置与补件状态。
+- 回执：`GET /api/review-receipt/{id}` / `GET /api/review-receipt/{id}/download`
+  凭旧回执取封存材料，内容取回执快照，不受之后再更正或撤回影响；
+  `POST /api/review-receipt/{id}/actions`（`补件`/`退件`）在原回执上合并补件。
+- 结论：`GET /api/conclusion/pending-conclusions` 为实验结论待审清单，
+  同步资料包状态、回执、欠正文、原稿处置与补件状态。资料包被撤回、意见被撤回
+  （`invalidated_by`）或资料未完整签收时，结论审核会被拒绝。
+- 并发：打包、签收、撤回都在 `store.edit_many` 的同一事务里读写多个模块，
+  资料包与结论清单不会出现半截状态。

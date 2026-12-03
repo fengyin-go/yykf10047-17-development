@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import ROUTERS
+from app.routers import EXTRA_ROUTERS, ROUTERS
 from app.store import store
 
 app = FastAPI(title="实验记录协作台", version="1.0.0")
@@ -36,5 +36,8 @@ def overview() -> dict[str, object]:
 
 # 资源路由含 /api/{module}，必须放在 health / overview 之后注册，
 # 否则固定路径会被动态路径抢先匹配。
+# 资料包/回执/待审清单是固定前缀，必须先于 /api/{module} 的动态路由注册。
+for extra in EXTRA_ROUTERS:
+    app.include_router(extra)
 for module in ROUTERS:
     app.include_router(module.router)
